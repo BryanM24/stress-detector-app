@@ -1,0 +1,40 @@
+version: '3.8'
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: stressdb
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: changeme
+    volumes:
+      - db_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+
+  backend:
+    build: ./backend
+    depends_on:
+      - db
+    environment:
+      - DATABASE_URL=mysql+pymysql://appuser:changeme@db:3306/stressdb
+      - JWT_SECRET=change_this_jwt_secret
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+
+  dashboard:
+    build: ./frontend
+    depends_on:
+      - backend
+    environment:
+      - API_URL=http://backend:8000
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./frontend:/app
+
+volumes:
+  db_data:
